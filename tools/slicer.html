@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>SOULSHARD asset slicer</title>
+<style>
+  body { background:#222; color:#ddd; font:12px monospace; margin:0; }
+  #view { image-rendering: pixelated; display:block; }
+  #log { position:fixed; right:0; top:0; width:300px; max-height:100vh; overflow:auto; background:#000a; white-space:pre; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="log"></div>
+<script>
+// Dev-only tool. Loads the supplied reference sheets, finds sprites (connected components on
+// non-background pixels), removes the background, adds a dark pixel outline, and saves PNGs
+// through tools/dev-server.js. Driven from the console (window.S.*).
+const S = window.S = {};
+S.sheets = {};
+S.load = (key, src) => new Promise((ok) => {
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+    S.sheets[key] = { img, c, x, data: x.getImageData(0, 0, img.width, img.height) };
+    ok([img.width, img.height]);
+  };
+  img.src = src;
+});
+S.px = (sh, x, y) => { const d = sh.data.data, i = (y * sh.data.width + x) * 4; return [d[i], d[i+1], d[i+2], d[i+3]]; };
+const dist = (a, b) => Math.abs(a[0]-b[0]) + Math.abs(a[1]-b[1]) + Math.abs(a[2]-b[2]);
+
+// Background mask for a region: flood fill from region border (and optional seeds) where colour is
+// close to the colour of the neighbouring bg pixel (gradient tolerant) and to the seed bg colour.
+S.bgMask = (key, r, o = {}) => {
+  const sh = S.sheets[key]; const W = r.w, H = r.h;
+  const tol = o.tol ?? 40, step = o.step ?? 18;
+  const mask = new Uint8Array(W * H);
+  if (o.alpha) { // sheet already has transparency: background = low alpha
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) mask[y * W + x] = S.px(sh, r.x + x, r.y + y)[3] < o.alpha ? 1 : 0;
+    return mask;
+  }
+  const q = [];
+  const ref = o.bg || null;
+  const isBgCol = (c) => {
+    if (o.light) { const mx = Math.max(c[0],c[1],c[2]), mn = Math.min(c[0],c[1],c[2]); return mn > (o.light) && mx - mn < 40; }
+    return ref ? dist(c, ref) < tol : true;
+  };
+  for (let x = 0; x < W; x++) { q.push(x, 0, x, H - 1); }
+  for (let y = 0; y < H; y++) { q.push(0, y, W - 1, y); }
+  const pairs = [];
+  for (let i = 0; i < q.length; i += 2) pairs.push([q[i], q[i+1]]);
+  const stack = [];
+  for (const [x, y] of pairs) {
+    const c = S.px(sh, r.x + x, r.y + y);
+    if (isBgCol(c) && !mask[y * W + x]) { mask[y * W + x] = 1; stack.push(x, y); }
+  }
+  while (stack.length) {
+    const y = stack.pop(), x = stack.pop();
+    const c0 = S.px(sh, r.x + x, r.y + y);
+    for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H || mask[ny * W + nx]) continue;
+      const c = S.px(sh, r.x + nx, r.y + ny);
+      if (isBgCol(c) && dist(c, c0) < step) { mask[ny * W + nx] = 1; stack.push(nx, ny); }
+    }
+  }
+  return mask;
+};
+
+// Connected components of foreground in a region. Returns boxes in sheet coords.
+S.components = (key, r, o = {}) => {
+  const mask = S.bgMask(key, r, o); const W = r.w, H = r.h;
+  const seen = new Uint8Array(W * H); const out = [];
+  const gap = o.gap ?? 1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x; if (mask[i] || seen[i]) continue;
+    let minx = x, maxx = x, miny = y, maxy = y, n = 0; const st = [x, y]; seen[i] = 1;
+    while (st.length) {
+      const cy = st.pop(), cx = st.pop(); n++;
+      if (cx < minx) minx = cx; if (cx > maxx) maxx = cx; if (cy < miny) miny = cy; if (cy > maxy) maxy = cy;
+      for (let dy = -gap; dy <= gap; dy++) for (let dx = -gap; dx <= gap; dx++) {
+        const nx = cx + dx, ny = cy + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const j = ny * W + nx; if (mask[j] || seen[j]) continue; seen[j] = 1; st.push(nx, ny);
+      }
+    }
+    if (n >= (o.minArea ?? 30)) out.push({ x: r.x + minx, y: r.y + miny, w: maxx - minx + 1, h: maxy - miny + 1, n });
+  }
+  return out;
+};
+
+// Render region zoomed with boxes for visual checking.
+S.show = (key, r, boxes = [], z = 3) => {
+  const sh = S.sheets[key]; const v = document.getElementById('view');
+  v.width = r.w * z; v.height = r.h * z; const x = v.getContext('2d'); x.imageSmoothingEnabled = false;
+  x.drawImage(sh.c, r.x, r.y, r.w, r.h, 0, 0, r.w * z, r.h * z);
+  x.font = '12px monospace'; x.lineWidth = 1;
+  boxes.forEach((b, i) => {
+    x.strokeStyle = '#f0f'; x.strokeRect((b.x - r.x) * z + .5, (b.y - r.y) * z + .5, b.w * z, b.h * z);
+    x.fillStyle = '#000'; x.fillRect((b.x - r.x) * z, (b.y - r.y) * z - 12, 22, 12);
+    x.fillStyle = '#ff0'; x.fillText(i, (b.x - r.x) * z + 2, (b.y - r.y) * z - 2);
+  });
+};
+
+// Extract a sprite: crop, remove bg via flood fill, optional fringe cleanup and dark outline.
+S.extract = (key, b, o = {}) => {
+  const pad = o.pad ?? 2; const sh = S.sheets[key];
+  const r = { x: b.x - pad, y: b.y - pad, w: b.w + pad * 2, h: b.h + pad * 2 };
+  const mask = o.keepBg ? new Uint8Array(r.w * r.h) : S.bgMask(key, r, o);
+  const c = document.createElement('canvas'); c.width = r.w + 2; c.height = r.h + 2;
+  const x = c.getContext('2d'); const id = x.createImageData(c.width, c.height); const d = id.data;
+  const A = new Uint8Array(c.width * c.height);
+  for (let y = 0; y < r.h; y++) for (let xx = 0; xx < r.w; xx++) {
+    if (mask[y * r.w + xx]) continue;
+    const p = S.px(sh, r.x + xx, r.y + y); const i = ((y + 1) * c.width + xx + 1);
+    d[i*4] = p[0]; d[i*4+1] = p[1]; d[i*4+2] = p[2]; d[i*4+3] = 255; A[i] = 1;
+  }
+  // Fringe: drop pale low-saturation pixels touching transparency (anti-alias halo from light bg)
+  if (o.light && o.fringe !== false) {
+    for (let pass = 0; pass < (o.fringe || 1); pass++) {
+      const kill = [];
+      for (let y = 1; y < c.height - 1; y++) for (let xx = 1; xx < c.width - 1; xx++) {
+        const i = y * c.width + xx; if (!A[i]) continue;
+        const edge = !A[i-1] || !A[i+1] || !A[i-c.width] || !A[i+c.width]; if (!edge) continue;
+        const R = d[i*4], G = d[i*4+1], B = d[i*4+2]; const mn = Math.min(R,G,B), mx = Math.max(R,G,B);
+        if (mn > 170 && mx - mn < 60) kill.push(i);
+      }
+      kill.forEach((i) => { A[i] = 0; d[i*4+3] = 0; });
+    }
+  }
+  if (o.outline) {
+    const add = [];
+    for (let y = 0; y < c.height; y++) for (let xx = 0; xx < c.width; xx++) {
+      const i = y * c.width + xx; if (A[i]) continue;
+      if ((xx > 0 && A[i-1]) || (xx < c.width-1 && A[i+1]) || (y > 0 && A[i-c.width]) || (y < c.height-1 && A[i+c.width])) add.push(i);
+    }
+    add.forEach((i) => { d[i*4] = 20; d[i*4+1] = 14; d[i*4+2] = 28; d[i*4+3] = 255; });
+  }
+  x.putImageData(id, 0, 0);
+  return c;
+};
+S.save = async (path, canvas) => {
+  const r = await fetch('/__save?path=' + encodeURIComponent(path), { method: 'POST', body: canvas.toDataURL('image/png') });
+  return r.status;
+};
+S.log = (t) => { document.getElementById('log').textContent += t + '\n'; };
+</script>
+</body>
+</html>
