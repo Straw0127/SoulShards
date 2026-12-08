@@ -4,6 +4,21 @@
   const SS = window.SS;
   const U = SS.U;
 
+  // Keyboard bindings, shown on the buttons as keycaps and in skill descriptions. The first key in
+  // each list is the one printed on the button; the others are alternates.
+  const KB = (SS.KEYBINDS = {
+    skills: [['1', 'U'], ['2', 'I'], ['3', 'O']],
+    attack: ['J', 'Space'],
+    evade: ['K', 'Shift'],
+    potion: ['R'],
+    auto: ['T'],
+    move: ['W', 'A', 'S', 'D'],
+    keyText: (keys) => keys.join(' / '),
+    cap: (keys) => `<kbd class="key">${keys[0] === 'Space' ? 'SPC' : keys[0]}</kbd>`,
+    // inline keycaps for menus, e.g. "[1] / [U]"
+    chip: (keys) => '<span class="kchips">' + keys.map((k) => `<kbd class="kcap">${k}</kbd>`).join('') + '</span>',
+  });
+
   class HUD {
     constructor(game) {
       this.game = game; this.el = null; this.battle = null;
@@ -44,13 +59,13 @@
           <button class="btn small iconbtn ghost pausebtn tap" title="Pause (Esc)">❚❚</button>
         </div>
         <div class="hud-weapon"></div>
-        <div class="joy tap"><div class="joy-base"><i class="joy-knob"></i></div></div>
+        <div class="joy tap"><div class="joy-base"><i class="joy-knob"></i><span class="joy-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move</span></div></div>
         <div class="hud-skills">
-          <div class="skillbtn attack tap" title="Basic attack: hold to keep attacking (J / Space)" style="--sc:${H.trail}"><img src="${UI.imgSrc(weap ? weap.icon : 'fx/b_39')}" alt=""><span class="key">J</span></div>
-          ${H.skills.map((sk, i) => `<div class="skillbtn s${i} tap" data-i="${i}" style="--sc:${sk.color}" title="${U.esc(sk.name)}: ${U.esc(sk.desc)}">
-            <img src="${UI.imgSrc(sk.icon)}" alt=""><div class="cdmask"></div><div class="cdtxt"></div><b class="lk"></b><span class="key">${['1', '2', '3'][i]}</span></div>`).join('')}
-          <div class="skillbtn evade tap" title="Evade (K / Shift)"><img src="${UI.imgSrc('fx/a_07')}" alt=""><div class="cdmask"></div><div class="cdtxt"></div><span class="key">K</span></div>
-          <div class="skillbtn potion tap" title="Potion: heals 50% HP, once per stage (R)"><img src="${UI.imgSrc('item/potion_red')}" alt=""><div class="cdmask"></div><b class="pn"></b><span class="key">R</span></div>
+          <div class="skillbtn attack tap" title="Basic attack: hold to keep attacking (${KB.keyText(KB.attack)})" style="--sc:${H.trail}"><img src="${UI.imgSrc(weap ? weap.icon : 'fx/b_39')}" alt="">${KB.cap(KB.attack)}</div>
+          ${H.skills.map((sk, i) => `<div class="skillbtn s${i} tap" data-i="${i}" style="--sc:${sk.color}" title="${U.esc(sk.name)} (${KB.keyText(KB.skills[i])}): ${U.esc(sk.desc)}">
+            <img src="${UI.imgSrc(sk.icon)}" alt=""><div class="cdmask"></div><div class="cdtxt"></div><b class="lk"></b>${KB.cap(KB.skills[i])}</div>`).join('')}
+          <div class="skillbtn evade tap" title="Evade (${KB.keyText(KB.evade)})"><img src="${UI.imgSrc('fx/a_07')}" alt=""><div class="cdmask"></div><div class="cdtxt"></div>${KB.cap(KB.evade)}</div>
+          <div class="skillbtn potion tap" title="Potion: heals 50% HP (${KB.keyText(KB.potion)})"><img src="${UI.imgSrc('item/potion_red')}" alt=""><div class="cdmask"></div><b class="pn"></b>${KB.cap(KB.potion)}</div>
         </div>
         <div class="hurtflash"></div>`;
       if (weap) {
@@ -169,9 +184,10 @@
     doEvade() { const b = this.battle; if (b && b.evade()) { this.r.evade.classList.remove('hint'); this.pop(this.r.evade); } }
     doPotion() {
       const b = this.battle; if (!b) return;
-      if (b.usePotion()) { this.pop(this.r.potion); this.toast('Potion used: no more heals this stage'); }
-      else if (b.hero.potions <= 0) { SS.Audio.sfx('back', { gap: 200 }); this.toast('Potion already used this stage'); }
+      if (b.usePotion()) { this.pop(this.r.potion); this.toast(b.hero.potions ? `Potion used (${b.hero.potions} left)` : 'Last potion used: find a chest for more'); }
+      else if (b.hero.potions <= 0) { SS.Audio.sfx('back', { gap: 200 }); this.toast('No potions left: chests drop more mid-stage and before the boss'); }
     }
+    potionGain() { if (this.el) { this.pop(this.r.potion); this.r.potion.classList.add('gain'); clearTimeout(this._pg); this._pg = setTimeout(() => this.r.potion.classList.remove('gain'), 900); } }
     pop(btn) { btn.classList.remove('fire'); void btn.offsetWidth; btn.classList.add('fire'); }
 
     // ---------------- called by battle ----------------
@@ -267,7 +283,7 @@
           btn.style.setProperty('--cd', cd > 0 && !lvLocked ? U.clamp(cd / full, 0, 1) : 0);
           btn.querySelector('.cdtxt').textContent = cd > 0 && !lvLocked ? (cd < 1 ? cd.toFixed(1) : Math.ceil(cd)) : '';
           btn.querySelector('.lk').textContent = lvLocked ? 'Lv ' + need : '';
-          btn.title = lvLocked ? `${sk.name}: unlocks at hero Lv ${need}` : `${sk.name}: ${sk.desc}`;
+          btn.title = lvLocked ? `${sk.name}: unlocks at hero Lv ${need}` : `${sk.name} (${KB.keyText(KB.skills[i])}): ${sk.desc}`;
           btn.classList.toggle('ready', cd <= 0 && !busy && !lvLocked);
           btn.classList.toggle('locked', busy || lvLocked);
           btn.classList.toggle('lvlock', lvLocked);
@@ -281,7 +297,8 @@
         r.evade.querySelector('.cdtxt').textContent = ecd > 0 ? Math.ceil(ecd) : '';
       });
       this.set('pot', h.potions + (h.hp >= h.maxHp ? 'f' : ''), () => {
-        r.pn.textContent = h.potions > 0 ? '1' : '✕'; r.potion.classList.toggle('locked', h.potions <= 0); r.potion.title = h.potions > 0 ? 'Potion: heals ' + U.pct(h.stats.potionHeal) + ' HP, once per stage (R)' : 'Potion already used this stage';
+        r.pn.textContent = h.potions > 0 ? h.potions : '0'; r.potion.classList.toggle('locked', h.potions <= 0); r.potion.classList.toggle('empty', h.potions <= 0);
+        r.potion.title = h.potions > 0 ? `Potion x${h.potions}: each heals ${U.pct(h.stats.potionHeal)} HP (${KB.keyText(KB.potion)})` : 'No potions left: chests drop more mid-stage and before the boss';
       });
       // enemies left
       if (b.mode === 'wave' || b.mode === 'cleared') {

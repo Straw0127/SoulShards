@@ -5,7 +5,7 @@ There is no build step and no dependencies.
 
 Fight through waves of monsters that come at you from the front and from behind. Move with a
 joystick or the keyboard, hold the attack button, and time your skills, evades and the
-once-per-stage potion. Prefer to focus on tactics? Switch on **AUTO** and the hero moves and
+health potions you find in treasure chests. Prefer to focus on tactics? Switch on **AUTO** and the hero moves and
 attacks on their own. Every stage ends in a cinematic side-view boss duel with interactive
 quick-time attacks.
 
@@ -17,7 +17,7 @@ quick-time attacks.
   - `J` or `Space` (hold): basic attack
   - `1` `2` `3` or `U` `I` `O`: skills
   - `K` or `Shift`: evade
-  - `R`: potion (once per stage)
+  - `R`: health potion (start with 1; a chest mid-stage and one before the boss give 1 more each)
   - `T`: toggle auto battle
   - `Esc`: pause
   - During QTEs: `Space`, arrow keys or `1`–`4`

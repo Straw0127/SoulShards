@@ -28,6 +28,7 @@
       this.boss = null; this.qteActive = false; this.bossTime = 0; this.paused = false;
       // player input written by the HUD (joystick / keys / attack button); auto = classic auto-battle
       this.ctl = { mx: 0, my: 0, attack: false, attackTap: 0 };
+      this.chests = [];
       this.auto = game.settings.autoBattle !== false;
       this.loot = { gold: 0, ore: 0, shards: 0, items: [] };
       this.tally = { kills: 0, qteOk: 0, qteTotal: 0, qteFail: 0, damageTaken: 0, perfectEvades: 0 };
@@ -138,9 +139,60 @@
       const gold = Math.round(6 * Math.pow(this.stage.scale, 0.75) * (1 + this.waveIdx * 0.1));
       this.loot.gold += gold;
       this.game.hud.waveClear(this.waveIdx + 1, gold);
-      if (this.waveIdx >= this.stage.waves.length - 1) { this.later(1.2, () => this.startBossIntro()); this.mode = 'cleared'; return; }
+      const n = this.stage.waves.length;
+      if (this.waveIdx >= n - 1) { // last wave: a chest with a potion, then the boss
+        this.dropChest(h.x + 34 * (h.facing || 1));
+        this.later(2.8, () => this.startBossIntro()); this.mode = 'cleared'; return;
+      }
+      if (this.waveIdx === Math.floor((n - 1) / 2)) this.dropChest(h.x + 80); // mid-stage chest, on the hero's path
       this.mode = 'cleared';
       this.later(0.9, () => { this.mode = 'advance'; this.modeT = 0; this.arenaMin = -1e9; this.arenaMax = 1e9; });
+    }
+
+    // ------------------------------------------------ treasure chests (health potions)
+    dropChest(x) {
+      const y = U.clamp(this.hero.y, SS.GROUND_TOP + 14, SS.GROUND_BOTTOM - 6);
+      const c = { x, y, t: 0, opened: false, openT: 0, z: 40 };
+      this.chests.push(c);
+      this.fx.burst(x, y - 8, { n: 14, color: ['#ffe680', '#fff', '#e8b84a'], speed: 70, life: 0.5, grav: -30 });
+      this.game.hud.toast('A treasure chest appeared!');
+      SS.Audio.sfx('coin', { gap: 0 });
+    }
+    updateChests(dt) {
+      const h = this.hero;
+      for (const c of this.chests) {
+        c.t += dt;
+        if (c.z > 0) { c.z = Math.max(0, c.z - 160 * dt); if (c.z === 0) this.fx.dust(c.x, c.y, 4); }
+        if (!c.opened) {
+          // opens when the hero walks over it, or by itself after a moment (so AUTO mode gets it too)
+          if ((c.z === 0 && Math.hypot(h.x - c.x, (h.y - c.y) * 1.4) < 22) || c.t > 2.4) this.openChest(c);
+        } else c.openT += dt;
+      }
+      this.chests = this.chests.filter((c) => c.openT < 1.6);
+    }
+    openChest(c) {
+      const h = this.hero; c.opened = true;
+      h.potions = Math.min(h.potions + 1, 9);
+      this.fx.burst(c.x, c.y - 10, { n: 26, color: ['#ffe680', '#fff', '#ff8a8a'], speed: 120, life: 0.7, grav: 60 });
+      this.fx.sprite('item/potion_red', c.x, c.y - 18, { scale: 1, life: 1.0, vy: -30, layer: 2, add: false });
+      this.fx.glow(c.x, c.y - 8, 'rgba(255,220,120,0.9)', 26, 0.5);
+      this.game.hud.toast(`+1 Health Potion! (${h.potions} in bag)`, 'gold');
+      this.game.hud.potionGain && this.game.hud.potionGain();
+      SS.Audio.sfx('levelup', { gap: 0 });
+    }
+    drawChests(ctx, t) {
+      for (const c of this.chests) {
+        const img = SS.Assets.get(c.opened ? 'gen/chest.verdant.1' : 'gen/chest.verdant.0');
+        ctx.globalAlpha = c.opened ? Math.max(0, 1 - Math.max(0, c.openT - 0.8) / 0.8) : 1;
+        ctx.fillStyle = 'rgba(10,6,18,0.35)'; ctx.beginPath(); ctx.ellipse(c.x, c.y, 9, 3, 0, 0, Math.PI * 2); ctx.fill();
+        if (!c.opened) { // pulsing glow so it reads as a pickup
+          ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 + 0.25 * Math.sin(t * 6);
+          ctx.drawImage(SS.glowTex('rgba(255,220,120,0.9)'), c.x - 18, c.y - 26 - c.z, 36, 32);
+          ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+        }
+        ctx.drawImage(img, Math.round(c.x - img.width / 2), Math.round(c.y - img.height + 1 - c.z));
+        ctx.globalAlpha = 1;
+      }
     }
 
     // ------------------------------------------------ boss
@@ -778,6 +830,7 @@
       const dt = Math.min(0.05, rdt) * this.timeScale;
       this.time += dt; this.modeT += dt;
       if (this.ctl.attackTap > 0) this.ctl.attackTap -= dt;
+      if (this.chests.length) this.updateChests(dt);
       if (this.mode === 'boss') this.bossTime += dt;
       for (let i = this.timers.length - 1; i >= 0; i--) { const t = this.timers[i]; t.t -= dt; if (t.t <= 0) { this.timers.splice(i, 1); t.fn(); } }
 
@@ -875,6 +928,7 @@
         ctx.globalAlpha = 1;
       }
       this.fx.draw(ctx, 0, cam);
+      this.drawChests(ctx, t);
       // actors sorted by depth
       const actors = [this.hero, ...this.allies, ...this.enemyList];
       if (this.boss) actors.push(this.boss);

@@ -46,7 +46,7 @@
         <p><b class="gold-t">Skills (1 / 2 / 3 or U / I / O):</b> every hero starts with one skill. The second unlocks at <b>hero Lv 5</b> and the third at <b>Lv 10</b>. Save burst skills for elites and bosses, and time defensive skills against telegraphed attacks.</p>
         <p><b class="gold-t">Evade (K / Shift):</b> a short invulnerable dash in the direction you are pushing. Evading just before a hit lands is a <b>Perfect Evade</b>, which gives bonus crit and attack speed. Red ground markings show where attacks will land.</p>
         <p><b class="gold-t">Heroes:</b> your first hero is free. Unlock more in the Heroes screen with gold (rare and legendary heroes also cost soulshards).</p>
-        <p><b class="gold-t">Potion (R):</b> restores 50% HP. It can be used only <b>once per stage</b>, so save it for the moment that matters.</p>
+        <p><b class="gold-t">Potions (R):</b> each restores 50% HP. You start every stage with <b>1</b>. A <b>treasure chest</b> appears halfway through the waves and another right before the boss, each holding one more potion, so you can carry up to <b>3</b>. Walk over a chest to open it (it also opens by itself after a moment). The number under the potion button shows how many you have left.</p>
         <p><b class="gold-t">Boss duels:</b> after the last wave the fight moves to a side-view duel. Signature boss attacks trigger quick-time events: tap rapidly, hold, hit the rhythm, swipe, tap targets, stop the needle or repeat a sequence. Succeed to counter, parry or break the boss. Fail and you take heavy damage.</p>
         <p><b class="gold-t">Progression:</b> earn gold, ore and soulshards. Upgrade weapons in the Forge, equip armor and charms, and spend talent points from level-ups. Each hero levels separately.</p>
         <p><b class="gold-t">Stars:</b> 1 for clearing, 1 for finishing above 50% HP, 1 for failing no QTEs.</p>`;
@@ -151,7 +151,8 @@
             <div class="sw"><b>▲</b> ${H.strengths}<br><b class="w">▼</b> ${H.weaknesses}</div>
             <div class="stats-mini">${UI.statRow('ATK', U.fmt(s.atk))}${UI.statRow('HP', U.fmt(s.hp))}${UI.statRow('DEF', U.fmt(s.def))}${UI.statRow('SPD', s.aspd.toFixed(2))}${UI.statRow('CRIT', U.pct(s.crit))}${UI.statRow('RANGE', s.range)}</div>
             <div class="skill-list">${H.skills.map((sk, i) => { const need = SS.SKILL_UNLOCK[i]; const lk = hs.level < need; return `<div class="skill-row${lk ? ' locked' : ''}"><div class="skill-ico" style="outline-color:${sk.color}"><img src="${UI.imgSrc(sk.icon)}" alt=""></div>
-              <div><div class="t">${i + 1}. ${sk.name}<i>${sk.cd}s cooldown${sk.power ? ' · ' + Math.round(sk.power * 100 * (sk.hits || 1)) + '% dmg' : ''}</i>${lk ? `<i class="lockt">🔒 Lv ${need}</i>` : ''}</div><div class="d">${sk.desc}</div></div></div>`; }).join('')}</div>
+              <div><div class="t">${i + 1}. ${sk.name}<i>${sk.cd}s cooldown${sk.power ? ' · ' + Math.round(sk.power * 100 * (sk.hits || 1)) + '% dmg' : ''}</i>${lk ? `<i class="lockt">🔒 Lv ${need}</i>` : ''}${SS.KEYBINDS.chip(SS.KEYBINDS.skills[i])}</div><div class="d">${sk.desc}</div></div></div>`; }).join('')}
+              <div class="skill-row basic"><div class="skill-ico"><img src="${UI.imgSrc('fx/b_39')}" alt=""></div><div><div class="t">Basic attack<i>hold to keep attacking</i>${SS.KEYBINDS.chip(SS.KEYBINDS.attack)}</div><div class="d">Evade ${SS.KEYBINDS.chip(SS.KEYBINDS.evade)} · Potion ${SS.KEYBINDS.chip(SS.KEYBINDS.potion)} · Move ${SS.KEYBINDS.chip(SS.KEYBINDS.move)} · Auto ${SS.KEYBINDS.chip(SS.KEYBINDS.auto)}</div></div></div></div>
             <div class="actions">${actions}</div>
           </div>`;
         const go = detail.querySelector('[data-a=go]');

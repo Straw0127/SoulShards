@@ -199,7 +199,10 @@
   class Monster extends Actor {
     constructor(id, stage, opts = {}) {
       const M = SS.MONSTERS[id];
-      const s = stage.scale * (opts.waveMult || 1);
+      // early World 1 is softened while the hero has only their first skill (skill 2 at Lv 5, skill 3
+      // at Lv 10): ~62% strength on stage 1-1, back to full strength by stage 1-11
+      const early = stage.wi === 0 ? Math.min(1, 0.58 + stage.li * 0.042) : 1;
+      const s = stage.scale * (opts.waveMult || 1) * early;
       const elite = !!opts.elite;
       super({ team: 'enemy', spriteKey: M.sprite, scale: (M.scale || 1) * (elite ? 1.35 : 1), nativeFacing: M.nf, hue: M.hue, floaty: M.floaty,
         // later worlds' monsters already have higher base stats; damp so it doesn't compound with level scaling

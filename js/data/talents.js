@@ -25,7 +25,7 @@
         T('regen', 'Second Wind', 'icon/icon_12', 6, 0.03, 'waveHeal', (v) => `Heal ${(v * 100).toFixed(0)}% HP after each wave`, 1),
         T('lifesteal', 'Leech', 'icon/icon_21', 6, 0.01, 'lifesteal', (v) => `+${(v * 100).toFixed(0)}% Lifesteal`, 1),
         T('evade', 'Fleetfoot', 'icon/icon_17', 5, 0.08, 'evadeCdr', (v) => `-${(v * 100).toFixed(0)}% Evade cooldown`, 2),
-        T('potion', 'Alchemist', 'icon/icon_05', 3, 0.1, 'potionHeal', (v) => `Your once-per-stage potion heals +${(v * 100).toFixed(0)}% more HP`, 2),
+        T('potion', 'Alchemist', 'icon/icon_05', 3, 0.1, 'potionHeal', (v) => `Your health potions heal +${(v * 100).toFixed(0)}% more HP`, 2),
         T('guardian', 'Last Stand', 'icon/icon_24', 1, 1, 'lastStand', () => 'Once per stage, survive a fatal blow and become invulnerable for 2s', 3, { special: true }),
       ],
     },

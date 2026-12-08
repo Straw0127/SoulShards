@@ -399,6 +399,34 @@
       return p;
     },
 
+    // treasure chest (v 0 = closed, 1 = open) — holds a health potion mid-stage
+    chest(rng, pal, v) {
+      const w = 20, h = 18; const p = new Pix(w, h);
+      const WR = ramp('#9a5e2c'), GR = ramp('#e8b84a', '#6a3a10', '#fff8c0'); p.group(WR); p.group(GR);
+      const open = v === 1;
+      // body
+      for (let y = 8; y < h; y++) for (let x = 2; x < w - 2; x++) {
+        const band = x === 4 || x === w - 5 || y === h - 2; const lit = x < 6 ? 3 : x > w - 7 ? 1 : 2;
+        p.set(x, y, band ? GR[y === h - 2 ? 2 : x === 4 ? 3 : 2] : WR[(y - 8) % 4 === 0 ? 1 : lit]);
+      }
+      if (!open) {
+        // domed lid
+        for (let y = 2; y < 9; y++) for (let x = 2; x < w - 2; x++) {
+          const dx = (x + 0.5 - w / 2) / (w / 2 - 2), top = 2 + Math.round((1 - Math.sqrt(Math.max(0, 1 - dx * dx))) * 3);
+          if (y < top) continue;
+          const band = x === 4 || x === w - 5 || y === 8;
+          p.set(x, y, band ? GR[y === top ? 4 : 3] : WR[y === top ? 4 : y < 5 ? 3 : 2]);
+        }
+        p.set(w / 2 - 1, 8, GR[4]); p.set(w / 2, 8, GR[4]); p.set(w / 2 - 1, 9, GR[1]); p.set(w / 2, 9, GR[1]); // lock
+      } else {
+        // lid flipped back + glowing interior
+        for (let y = 0; y < 5; y++) for (let x = 3; x < w - 3; x++) p.set(x, y, y === 0 ? GR[3] : WR[y < 2 ? 2 : 1]);
+        for (let x = 3; x < w - 3; x++) { p.set(x, 7, '#fff3b0'); p.set(x, 8, x % 3 ? '#ffd860' : '#ffffff'); }
+      }
+      p.outline('#2a1408');
+      return p;
+    },
+
     // graves & bones --------------------------------------
     tomb(rng, pal, v) {
       const w = 18, h = 24; const p = new Pix(w, h); const RR = ramp(pal.rock); p.group(RR);

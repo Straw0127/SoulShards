@@ -60,7 +60,7 @@
           const dmg = sk.power ? Math.round(s.atk * sk.power * (1 + s.skillDmg) * (sk.hits || 1)) : 0;
           const need = SS.SKILL_UNLOCK[i]; const locked = s.level < need;
           return `<div class="skill-row${locked ? ' locked' : ''}"><div class="skill-ico" style="outline-color:${sk.color}"><img src="${UI.imgSrc(sk.icon)}" alt=""></div>
-            <div><div class="t">${i + 1}. ${sk.name}<i>${(sk.cd * (1 - s.cdr)).toFixed(1)}s${dmg ? ' · ~' + U.fmt(dmg) + ' dmg' : ''}</i>${locked ? `<i class="lockt">🔒 Unlocks at Lv ${need}</i>` : ''}</div><div class="d">${sk.desc}</div></div></div>`;
+            <div><div class="t">${i + 1}. ${sk.name}<i>${(sk.cd * (1 - s.cdr)).toFixed(1)}s${dmg ? ' · ~' + U.fmt(dmg) + ' dmg' : ''}</i>${locked ? `<i class="lockt">🔒 Unlocks at Lv ${need}</i>` : ''}${SS.KEYBINDS.chip(SS.KEYBINDS.skills[i])}</div><div class="d">${sk.desc}</div></div></div>`;
         }).join('')}</div>`;
       body.appendChild(main);
     },

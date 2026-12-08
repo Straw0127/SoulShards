@@ -170,7 +170,7 @@
       return [
         ['Attack', U.fmt(s.atk)], ['Max HP', U.fmt(s.hp)], ['Defense', U.fmt(s.def)], ['Attack Speed', s.aspd.toFixed(2) + '/s'],
         ['Crit Chance', U.pct(s.crit)], ['Crit Damage', U.pct(s.critDmg)], ['Skill Damage', '+' + U.pct(s.skillDmg)], ['Cooldown Red.', U.pct(s.cdr)],
-        ['Lifesteal', U.pct(s.lifesteal, 1)], ['Boss Damage', '+' + U.pct(s.bossDmg)], ['Wave Heal', U.pct(s.waveHeal)], ['Potion heal', U.pct(s.potionHeal) + ' (1/stage)'],
+        ['Lifesteal', U.pct(s.lifesteal, 1)], ['Boss Damage', '+' + U.pct(s.bossDmg)], ['Wave Heal', U.pct(s.waveHeal)], ['Potion heal', U.pct(s.potionHeal) + ' (1 + chests)'],
         ['Range', s.range > 60 ? 'Long (' + s.range + ')' : 'Melee (' + s.range + ')'], ['QTE Time', '+' + U.pct(s.qteTime)],
       ];
     },

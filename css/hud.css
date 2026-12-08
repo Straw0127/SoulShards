@@ -61,7 +61,22 @@
 .skillbtn img { width: 72%; height: 72%; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 0 .2em var(--sc, #fff)); }
 .skillbtn .cdmask { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(rgba(6,3,14,.82) calc(var(--cd, 0) * 360deg), transparent 0); }
 .skillbtn .cdtxt { position: absolute; font-size: .85em; font-weight: 700; text-shadow: 0 .12em 0 #000; }
-.skillbtn .key { position: absolute; bottom: .15em; right: .45em; font-size: .4em; color: var(--muted); font-weight: 700; }
+/* keyboard keycaps on the buttons (desktop / Windows only; hidden on touch screens) */
+.skillbtn .key { position: absolute; bottom: .3em; left: 50%; transform: translateX(-50%); z-index: 3; display: none;
+  min-width: 1.5em; padding: .05em .3em; font: 700 .5em/1.25 inherit; font-family: inherit; text-align: center; color: #fff6d8;
+  background: linear-gradient(180deg, #3a3060, #1a1430); border: .14em solid #d8b060; border-bottom-width: .26em; border-radius: .35em;
+  box-shadow: 0 .1em .25em #000a; text-shadow: 0 .1em 0 #000; }
+.skillbtn.attack .key { font-size: .6em; bottom: .35em; }
+.skillbtn.potion .key, .skillbtn.evade .key { font-size: .42em; bottom: .2em; }
+.skillbtn.lvlock .key { opacity: .6; }
+.joy-hint { position: absolute; left: 50%; bottom: -1.5em; transform: translateX(-50%); white-space: nowrap; display: none; font-size: .45em; color: #e8dcc0; text-shadow: 0 .1em 0 #000; }
+.joy-hint kbd { display: inline-block; min-width: 1.4em; margin-right: .15em; padding: 0 .2em; text-align: center; font-family: inherit; font-weight: 700;
+  background: #1a1430cc; border: .12em solid #d8b06099; border-bottom-width: .22em; border-radius: .3em; }
+.joy.on .joy-hint { display: none !important; }
+@media (hover: hover) and (pointer: fine) {
+  .skillbtn .key { display: block; }
+  .joy-hint { display: block; }
+}
 .skillbtn.ready { animation: readyglow 1.4s ease-in-out infinite; }
 .skillbtn.ready::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,.25) 50%, transparent 70%); background-size: 200% 100%; animation: shine 2s infinite; }
 .skillbtn.fire { animation: fire .3s; }
@@ -92,7 +107,17 @@
 .hud.auto .joy-base { opacity: .3; }
 .hud .autobtn { pointer-events: auto; font-size: .55em; padding: .3em .7em; letter-spacing: .08em; opacity: .75; }
 .hud .autobtn.on { opacity: 1; color: #1a1030; background: linear-gradient(180deg, #ffe89a, #e0a83a); box-shadow: 0 0 .8em #ffd06a; }
-.skillbtn.potion b { position: absolute; right: .3em; bottom: .1em; font-size: .5em; text-shadow: 0 .1em 0 #000; }
+/* potion count badge under the icon (x3, x2, ...) */
+.skillbtn.potion { overflow: visible; }
+.skillbtn.potion img { width: 62%; height: 62%; margin-top: -.25em; }
+.skillbtn.potion b.pn { position: absolute; left: 50%; bottom: -.55em; transform: translateX(-50%); z-index: 4; min-width: 1.6em; padding: .05em .35em;
+  font-size: .62em; font-weight: 700; text-align: center; color: #fff; background: linear-gradient(180deg, #e04050, #8a1424); border: .14em solid #0b0718;
+  border-radius: 1em; text-shadow: 0 .1em 0 #000; box-shadow: 0 .1em .2em #000a; }
+.skillbtn.potion b.pn::before { content: '×'; opacity: .8; margin-right: .05em; }
+.skillbtn.potion.empty b.pn { background: #3a3448; color: #aaa; }
+.skillbtn.potion.gain b.pn { animation: potgain .9s; }
+@keyframes potgain { 0% { transform: translateX(-50%) scale(1.8); background: #ffe080; color: #3a1a00; } 100% { transform: translateX(-50%) scale(1); } }
+.skillbtn.potion .key { bottom: auto; top: -.9em; }
 .skillbtn.hint { animation: hintpulse .35s infinite; outline-color: #fff; }
 .skillbtn .hinttxt { position: absolute; top: -1.4em; font-size: .55em; font-weight: 700; color: #fff; text-shadow: 0 .1em 0 #000; white-space: nowrap; }
 @keyframes hintpulse { 50% { transform: scale(1.12); box-shadow: 0 0 1.2em #9ff; } }

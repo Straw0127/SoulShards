@@ -32,6 +32,7 @@
       const g = SS.game; const q = g.qte; const realStart = q.start.bind(q);
       q.start = (cfg, o) => o.onDone(Math.random() < SIM.qteRate, 0.8);
       g.startBattle(hero, wi, li); const b = g.battle; let n = 0, potions = 0, lastWind = null, bossAt = null, dmg0 = 0;
+      b.auto = true; // the simulated player uses auto battle (movement + basic attacks) and presses skills itself
       while (!b.ended && n < 60 * maxSec) {
         b.update(1 / 60); n++;
         if (b.mode === 'wave' || b.mode === 'boss') {
